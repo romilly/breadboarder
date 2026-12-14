@@ -4,9 +4,10 @@ from breadboarder.publishing.formatters import NullFormatter
 from breadboarder.author.illustrator import Illustrator
 from breadboarder.author.visitor import ProjectVisitor
 from breadboarder.publishing.formatters import MarkdownFormatter
+from breadboarder.core.step_visitor import StepVisitor
 
 
-class Editor(ProjectVisitor):
+class Editor(ProjectVisitor, StepVisitor):
     PicturePerStep = 1
     PicturePerStage = 2
     PictureAtEnd = 3
@@ -27,7 +28,10 @@ class Editor(ProjectVisitor):
         self.illustrator.take(step)
         if self.options == self.PicturePerStep:
             self.add_picture()
-        if self.options == self.PicturePerStage and step.is_stage():
+        step.accept(self)
+
+    def visit_stage(self, stage):
+        if self.options == self.PicturePerStage:
             self.add_picture()
 
     def add_picture(self):

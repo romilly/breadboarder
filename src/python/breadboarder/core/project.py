@@ -1,41 +1,27 @@
 from breadboarder.author.bom import BillOfMaterials
 from svg.core import GroupedDrawable, Drawable
-from abc import ABCMeta, abstractmethod
+from abc import ABC, abstractmethod
 
 
-class Step(object):
-    __metaclass__ = ABCMeta
-
+class Step(ABC):
     @abstractmethod
     def instruction(self):
         pass
 
-    def is_part(self):
-        return False
+    @abstractmethod
+    def accept(self, visitor):
+        """Call back the visitor's method for this kind of step."""
 
-    def is_stage(self):
-        return False
-
-    def is_new_page(self):
-        return False
-
-    def is_note(self):
-        return False
 
 class Stage(Step):
-    def is_stage(self):
-        return True
-
-    def is_new_page(self):
-        return True
+    def accept(self, visitor):
+        visitor.visit_stage(self)
 
     def instruction(self):
         return ''
 
 
 class Part(Drawable, Step):
-    __metaclass__ = ABCMeta
-
     def __init__(self):
         self._id = ''
 
@@ -57,8 +43,8 @@ class Part(Drawable, Step):
     def description(self):
         pass
 
-    def is_part(self):
-        return True
+    def accept(self, visitor):
+        visitor.visit_part(self)
 
     def full_description(self):
         return self.description()
@@ -68,8 +54,6 @@ SHOULD_HAVE_IMPLEMENTED = '%s - My subclass shold have implemented this method'
 
 
 class Component(GroupedDrawable, Part):
-    __metaclass__ = ABCMeta
-
     def __init__(self, connected_ports):
         GroupedDrawable.__init__(self)
         Part.__init__(self)
@@ -99,8 +83,7 @@ class Project():
     def add(self,*steps):
         for step in steps:
             self._steps.append(step)
-            if step.is_part():
-                self._bom.add(step)
+            step.accept(self._bom)
         return self
 
     def welcome(self, visitor):
@@ -122,8 +105,8 @@ class Note(Step):
     def __init__(self, text):
         self.text = text
 
-    def is_note(self):
-        return True
+    def accept(self, visitor):
+        visitor.visit_note(self)
 
     def instruction(self):
         return self.text

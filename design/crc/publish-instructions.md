@@ -1,21 +1,23 @@
 # Publish a project's instructions
 
-Cards: [Project](#candidate-project) · [Step](#candidate-step) · [BillOfMaterials](#candidate-billofmaterials) · [ProjectVisitor](#candidate-projectvisitor) · [Editor](#candidate-editor) · [Formatter](#candidate-formatter) · [MarkdownFormatter](#candidate-markdownformatter) · [Illustrator](#candidate-illustrator) · [FigureNamer](#candidate-figurenamer) · [PublicationWriter](#candidate-publicationwriter)
+Cards: [Project](#candidate-project) · [Step](#candidate-step) · [StepVisitor](#candidate-stepvisitor) · [BillOfMaterials](#candidate-billofmaterials) · [ProjectVisitor](#candidate-projectvisitor) · [Editor](#candidate-editor) · [Formatter](#candidate-formatter) · [MarkdownFormatter](#candidate-markdownformatter) · [Illustrator](#candidate-illustrator) · [FigureNamer](#candidate-figurenamer) · [PublicationWriter](#candidate-publicationwriter)
 
-These cards describe the design as it is (December 2026), not a proposal. Changes worth
-considering are under "Hot spots and open questions".
+These cards describe the delegated design: each step tells a visitor what kind of step it
+is, instead of every visitor asking. The earlier version, which recorded the design with
+type queries, is in this file's history.
 
 ## Design story
 
-A project is a list of steps in build order: parts placed on the breadboard, notes,
-stages and page breaks. Publishing walks the steps once for each visitor. The editor
-turns each step into a numbered instruction or a note in markdown, and adds a picture of
-the board so far after every step, after every stage, or once at the end. A publication
-writer saves the markdown and the pictures, so tests can capture output in memory.
+A project is a list of steps in build order: parts placed on the breadboard, notes and
+stages. Publishing walks the steps once for each visitor. The editor turns each step into
+a numbered instruction or a note in markdown, and adds a picture of the board so far
+after every step, after every stage, or once at the end. A publication writer saves the
+markdown and the pictures, so tests can capture output in memory.
 
-It follows the Visitor pattern. Success is instructions and pictures that match the build
-order exactly, with every part given a unique ID. The hardest part is deciding what each
-kind of step produces without every visitor having to ask what kind of step it has.
+It follows the Visitor pattern, with double dispatch: each step calls back the visitor's
+method for its kind. Success is instructions and pictures that match the build order
+exactly, with every part given a unique ID. The hardest part is deciding what each kind
+of step produces without anyone having to ask what kind of step it is.
 
 Themes: step order; part numbering; text and pictures; where output goes.
 
@@ -23,10 +25,9 @@ Themes: step order; part numbering; text and pictures; where output goes.
 
 | Event | Received by | Control style | Rationale |
 | --- | --- | --- | --- |
-| A step is added | [Project](#candidate-project) | centralised | Project asks each step whether it is a part, and if so gives it to the bill of materials. |
+| A step is added | [Project](#candidate-project) | delegated | Project offers the step to the bill of materials; only a part responds. |
 | A project is published (`make_book`, `welcome`) | [Project](#candidate-project) | delegated | Project only sequences the visit; each visitor decides what each step means for it. |
-| A step reaches the editor | [Editor](#candidate-editor) | delegated | Editor passes the step on to the formatter and the illustrator, and decides only when to insert a picture. |
-| A step reaches the formatter or illustrator | [MarkdownFormatter](#candidate-markdownformatter), [Illustrator](#candidate-illustrator) | centralised | Each asks the step what kind it is (`is_stage`, `is_new_page`, `is_note`, `is_part`) and branches on the answers. |
+| A step reaches the editor | [Editor](#candidate-editor) | delegated | Editor offers the step to the formatter, the illustrator and itself; each handles only the kinds of step it cares about. |
 
 ## Candidate: Project
 
@@ -41,8 +42,7 @@ Themes: step order; part numbering; text and pictures; where output goes.
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
 | Keep the steps in build order | knowing | — |
-| Decide which added steps are parts | deciding | [Step](#candidate-step) |
-| Have each part numbered | doing | [BillOfMaterials](#candidate-billofmaterials) |
+| Offer each added step to the bill of materials, which only a part takes up | doing | [Step](#candidate-step) |
 | Take a visitor through the steps, start to end | doing | [ProjectVisitor](#candidate-projectvisitor) |
 
 ## Candidate: Step
@@ -50,14 +50,29 @@ Themes: step order; part numbering; text and pictures; where output goes.
 - Kind: role
 - Stereotypes: information holder
 - Purpose: A Step is one thing the builder does, in order; it knows its instruction and
-  what kind of step it is.
-- Port: breadboarder.core.project.Step (not a working ABC: see hot spots)
+  tells a visitor what kind of step it is.
+- Port: breadboarder.core.project.Step (ABC)
 - Players: Part and its subclasses (components, hosts such as Breadboard), Stage, Note
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
 | Give its instruction text | knowing | — |
-| Say whether it is a part, stage, note or page break | knowing | — |
+| Call back the visitor's method for its kind | doing | [StepVisitor](#candidate-stepvisitor) |
+
+## Candidate: StepVisitor
+
+- Kind: role
+- Stereotypes: service provider
+- Purpose: A StepVisitor is anything that does something with each kind of step; by
+  default it does nothing, so each player handles only the kinds it cares about.
+- Port: breadboarder.core.project.StepVisitor (ABC)
+- Players: [BillOfMaterials](#candidate-billofmaterials), [MarkdownFormatter](#candidate-markdownformatter), NullFormatter, [Illustrator](#candidate-illustrator), [Editor](#candidate-editor)
+
+| Responsibility | Kind | Collaborators |
+| --- | --- | --- |
+| Handle a part | doing | — |
+| Handle a note | doing | — |
+| Handle a stage | doing | — |
 
 ## Candidate: BillOfMaterials
 
@@ -67,18 +82,19 @@ Themes: step order; part numbering; text and pictures; where output goes.
   unique ID.
 - Layer: domain
 - Code: breadboarder.author.bom.BillOfMaterials
+- Plays: [StepVisitor](#candidate-stepvisitor), handling parts
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
-| Group parts by type | knowing | Part |
-| Give each part an ID numbered by its prefix | doing | Part |
+| Group parts by type | knowing | [Part](#candidate-step) |
+| Give each part an ID numbered by its prefix | doing | [Part](#candidate-step) |
 
 ## Candidate: ProjectVisitor
 
 - Kind: role
 - Stereotypes: coordinator
 - Purpose: A ProjectVisitor is anything that does something with a project, step by step.
-- Port: breadboarder.author.visitor.ProjectVisitor (not a working ABC: see hot spots)
+- Port: breadboarder.author.visitor.ProjectVisitor (ABC)
 - Players: [Editor](#candidate-editor)
 
 | Responsibility | Kind | Collaborators |
@@ -90,18 +106,19 @@ Themes: step order; part numbering; text and pictures; where output goes.
 ## Candidate: Editor
 
 - Kind: object
-- Stereotypes: coordinator, controller
+- Stereotypes: coordinator
 - Purpose: An Editor is a coordinator that turns a project into a publication of text
-  and pictures, and decides where the pictures go.
+  and pictures.
 - Layer: application
 - Code: breadboarder.publishing.editor.Editor
+- Plays: [ProjectVisitor](#candidate-projectvisitor); [StepVisitor](#candidate-stepvisitor), handling stages
 - Trust: inside
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
 | Open the publication | doing | [PublicationWriter](#candidate-publicationwriter) |
-| Pass each step to the text and picture makers | doing | [Formatter](#candidate-formatter), [Illustrator](#candidate-illustrator) |
-| Decide when to insert a picture (each step, each stage, or at the end) | deciding | [Step](#candidate-step) |
+| Offer each step to the formatter, the illustrator and itself | doing | [Step](#candidate-step) |
+| Insert a picture after each step, at each stage, or at the end, as asked | deciding | — |
 | Insert a numbered, captioned picture | doing | [FigureNamer](#candidate-figurenamer), [Illustrator](#candidate-illustrator), [Formatter](#candidate-formatter), [PublicationWriter](#candidate-publicationwriter) |
 
 Contract:
@@ -113,8 +130,9 @@ Contract:
 - Kind: role
 - Stereotypes: interfacer
 - Purpose: A Formatter turns steps, images and page breaks into a document format.
-- Port: breadboarder.publishing.formatters.Formatter (not a working ABC: see hot spots)
+- Port: breadboarder.publishing.formatters.Formatter (ABC)
 - Players: [MarkdownFormatter](#candidate-markdownformatter), NullFormatter
+- Plays: [StepVisitor](#candidate-stepvisitor)
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
@@ -123,17 +141,17 @@ Contract:
 ## Candidate: MarkdownFormatter
 
 - Kind: object
-- Stereotypes: interfacer, controller
-- Purpose: A MarkdownFormatter is an interfacer that writes steps as numbered markdown
-  instructions and notes.
+- Stereotypes: interfacer
+- Purpose: A MarkdownFormatter is an interfacer that writes parts as numbered markdown
+  instructions and notes as notes.
 - Layer: adapter
 - Code: breadboarder.publishing.formatters.MarkdownFormatter
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
-| Decide how to write each kind of step | deciding | [Step](#candidate-step) |
-| Number the instructions | knowing | — |
-| Write text, image references and page breaks | doing | [PublicationWriter](#candidate-publicationwriter) |
+| Write a part as the next numbered instruction | doing | [Step](#candidate-step), [PublicationWriter](#candidate-publicationwriter) |
+| Write a note as a note | doing | [Step](#candidate-step), [PublicationWriter](#candidate-publicationwriter) |
+| Write image references and page breaks | doing | [PublicationWriter](#candidate-publicationwriter) |
 
 ## Candidate: Illustrator
 
@@ -143,10 +161,12 @@ Contract:
   placed so far into one SVG picture.
 - Layer: application
 - Code: breadboarder.author.illustrator.Illustrator
+- Plays: [StepVisitor](#candidate-stepvisitor), handling parts
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
-| Add the drawing of each part step | doing | [Step](#candidate-step), Part |
+| Offer each step it is given to the step, which calls back only if it is a part | doing | [Step](#candidate-step) |
+| Add the drawing of each part | doing | [Part](#candidate-step) |
 | Give the picture so far as SVG | knowing | — |
 
 ## Candidate: FigureNamer
@@ -180,15 +200,8 @@ Contract:
 
 ## Hot spots and open questions
 
-- **Type queries instead of dispatch.** Project, MarkdownFormatter, Illustrator and
-  Editor all ask steps what kind they are. With double dispatch (each step calls
-  `visitor.visit_part(self)`, `visit_note(self)` and so on), each visitor would just
-  implement what it does for each kind, and the `is_...` methods could go. That would
-  move these control centres from centralised to delegated.
-- **Python 2 metaclass syntax.** `Step`, `Part`, `Component`, `ProjectVisitor`,
-  `Formatter` and `Host` declare `__metaclass__ = ABCMeta`, which Python 3
-  ignores. Their `@abstractmethod`s aren't enforced. (`Part` is abstract anyway, because
-  it inherits from the svg package's `Drawable`.) Declaring them as `class Step(ABC)`
-  would make the roles real.
-- **Untested path.** In the traced test run the Illustrator was given only notes, never
-  a part, so no test makes it draw a component.
+- **Page breaks between stages.** `Stage` used to say it was a new page, but the
+  formatter skipped stages before checking, so no page break was ever written for one.
+  The new design keeps that behaviour. Should a stage start a new page?
+- **The web editor** finds the parts to show with `isinstance(step, Part)`. As an
+  interfacer it may ask; it could also use a small StepVisitor if more kinds appear.

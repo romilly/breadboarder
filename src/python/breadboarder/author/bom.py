@@ -1,7 +1,9 @@
 from collections import defaultdict
 
+from breadboarder.core.step_visitor import StepVisitor
 
-class BillOfMaterials():
+
+class BillOfMaterials(StepVisitor):
     def __init__(self):
         self.parts = defaultdict(list)
         self.prefix_counts = defaultdict(int)
@@ -15,6 +17,9 @@ class BillOfMaterials():
         prefix = part.id_prefix()
         self.prefix_counts[prefix] += 1
         part.set_id('%s%s' % (prefix, self.prefix_counts[prefix]))
+
+    def visit_part(self, part):
+        self.add(part)
 
     def sorted_keys(self):
         return sorted(list(self.parts.keys()))
