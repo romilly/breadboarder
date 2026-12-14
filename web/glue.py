@@ -62,7 +62,7 @@ def _run(code):
 
 
 def _parts(ns):
-    return [step for step in ns['project'].steps() if step.is_part()]
+    return [step for step in ns['project'].steps() if isinstance(step, Part)]
 
 
 def render(code):

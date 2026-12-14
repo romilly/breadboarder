@@ -1,9 +1,9 @@
-from abc import abstractmethod, ABCMeta
+from abc import abstractmethod
+
+from breadboarder.core.step_visitor import StepVisitor
 
 
-class Formatter():
-    __metaclass__ = ABCMeta
-
+class Formatter(StepVisitor):
     @abstractmethod
     def heading(self, text, level=1):
         raise NotImplementedError()
@@ -16,9 +16,8 @@ class Formatter():
     def image(self, caption, location):
         raise NotImplementedError()
 
-    @abstractmethod
-    def take(self, instruction):
-        raise NotImplementedError()
+    def take(self, step):
+        step.accept(self)
 
     @abstractmethod
     def new_page(self):
@@ -33,9 +32,6 @@ class NullFormatter(Formatter):
         pass
 
     def image(self, caption, location):
-        pass
-
-    def take(self, instruction):
         pass
 
     def heading(self, text, level=1):
@@ -65,17 +61,12 @@ class MarkdownFormatter(Formatter):
         self.writer.write('![%s](%s)' % (caption, location))
         self.newline(2)
 
-    def take(self, step):
-        if step.is_stage():
-            return
-        if step.is_new_page():
-            self.new_page()
-            return
-        if step.is_note():
-            self.writer.write('\nI> %s\n' % step.instruction())
-        else:
-            self.writer.write('\n%d: %s\n' % (self.step_count, step.instruction()))
-            self.step_count += 1
+    def visit_part(self, part):
+        self.writer.write('\n%d: %s\n' % (self.step_count, part.instruction()))
+        self.step_count += 1
+
+    def visit_note(self, note):
+        self.writer.write('\nI> %s\n' % note.instruction())
 
     def new_page(self):
         self.writer.write('\n{pagebreak}\n')

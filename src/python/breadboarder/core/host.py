@@ -1,12 +1,10 @@
-from abc import ABCMeta, abstractmethod
+from abc import abstractmethod
 
 from breadboarder.core.project import Part
 from svg.core import GroupedDrawable
 
 
 class Host(GroupedDrawable, Part):
-    __metaclass__ = ABCMeta
-
     def instruction(self):
         return 'Take a %s (%s)' % (self.description(),self.id())
 

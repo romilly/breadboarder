@@ -1,7 +1,9 @@
 from xml.etree.ElementTree import register_namespace, XML, tostring
 
+from breadboarder.core.step_visitor import StepVisitor
 
-class Illustrator():
+
+class Illustrator(StepVisitor):
     def __init__(self, width=640, height=480, view_box= None):
         register_namespace("", "http://www.w3.org/2000/svg")
         if view_box:
@@ -12,8 +14,10 @@ class Illustrator():
                        (width, height, vb))
 
     def take(self, step):
-        if step.is_part():
-            self.xml.append(step.element())
+        step.accept(self)
+
+    def visit_part(self, part):
+        self.xml.append(part.element())
 
     def svg(self):
         return tostring(self.xml).decode('utf-8')
