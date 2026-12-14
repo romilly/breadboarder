@@ -1,6 +1,6 @@
 # Place parts on hosts
 
-Cards: [Host](#candidate-host) · [Port](#candidate-port) · [PicoPin](#candidate-picopin) · [SocketGroup](#candidate-socketgroup) · [Wire](#candidate-wire) · [TwoPinComponent](#candidate-twopincomponent) · [Resistor](#candidate-resistor) · [Body](#candidate-body) · [web_glue](#candidate-web_glue)
+Cards: [Host](#candidate-host) · [ConnectionPoint](#candidate-connectionpoint) · [Port](#candidate-port) · [PicoPin](#candidate-picopin) · [SocketGroup](#candidate-socketgroup) · [Wire](#candidate-wire) · [TwoPinComponent](#candidate-twopincomponent) · [Resistor](#candidate-resistor) · [Body](#candidate-body) · [web_glue](#candidate-web_glue)
 
 These cards describe the delegated design: hosts answer questions about their ports,
 ports say what wire end they take, and each body is made with its own markings. The
@@ -49,6 +49,21 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | Describe where one of its ports is | knowing | [Port](#candidate-port) |
 | Tell a step visitor it is a part | doing | StepVisitor |
 
+## Candidate: ConnectionPoint
+
+- Kind: role
+- Stereotypes: information holder
+- Purpose: A ConnectionPoint is somewhere a component's leg or a wire can connect: it
+  knows where it is, how to describe that, and what wire end it takes.
+- Port: breadboarder.core.port.ConnectionPoint (ABC)
+- Players: [Port](#candidate-port), [PicoPin](#candidate-picopin)
+
+| Responsibility | Kind | Collaborators |
+| --- | --- | --- |
+| Give its location on the page | knowing | — |
+| Describe where it is, and itself | knowing | — |
+| Say what end a wire needs to connect to it, and whether that is a croc clip | knowing | — |
+
 ## Candidate: Port
 
 - Kind: object
@@ -57,6 +72,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
   and where it is.
 - Layer: domain
 - Code: breadboarder.core.port.Port
+- Plays: [ConnectionPoint](#candidate-connectionpoint)
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
@@ -72,7 +88,8 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 - Purpose: A PicoPin is a Pico pin where it sits in a breadboard socket; wires connect
   to it as if it were the socket.
 - Layer: domain
-- Code: breadboarder.core.pico.PicoPin (stands in for a Port by duck typing)
+- Code: breadboarder.core.pico.PicoPin
+- Plays: [ConnectionPoint](#candidate-connectionpoint)
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
@@ -104,10 +121,10 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
-| Draw a line between its two ports | doing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
-| Be a croc-clip lead if either port takes a croc clip | knowing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
-| Describe its ends by what each port takes | knowing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
-| Say where to connect it | knowing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
+| Draw a line between its two ports | doing | [ConnectionPoint](#candidate-connectionpoint) |
+| Be a croc-clip lead if either port takes a croc clip | knowing | [ConnectionPoint](#candidate-connectionpoint) |
+| Describe its ends by what each port takes | knowing | [ConnectionPoint](#candidate-connectionpoint) |
+| Say where to connect it | knowing | [ConnectionPoint](#candidate-connectionpoint) |
 | Tell a step visitor it is a part | doing | StepVisitor |
 
 ## Candidate: TwoPinComponent
@@ -122,9 +139,9 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
-| Draw legs from each port to the body, rotated to match | doing | [Port](#candidate-port), [Body](#candidate-body) |
+| Draw legs from each port to the body, rotated to match | doing | [ConnectionPoint](#candidate-connectionpoint), [Body](#candidate-body) |
 | Have the body show its text | doing | [Body](#candidate-body) |
-| Say where to connect it | knowing | [Port](#candidate-port) |
+| Say where to connect it | knowing | [ConnectionPoint](#candidate-connectionpoint) |
 | Tell a step visitor it is a part | doing | StepVisitor |
 
 ## Candidate: Resistor
@@ -140,7 +157,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | --- | --- | --- |
 | Work out its colour bands | doing | ColorCode |
 | Make its body with those bands | doing | [Body](#candidate-body) |
-| Be drawn and described as a two-pin component | doing | [Port](#candidate-port), [Body](#candidate-body), StepVisitor |
+| Be drawn and described as a two-pin component | doing | [ConnectionPoint](#candidate-connectionpoint), [Body](#candidate-body), StepVisitor |
 
 ## Candidate: Body
 
@@ -176,7 +193,4 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 
 ## Hot spots and open questions
 
-- **PicoPin plays Port by duck typing.** Nothing says what a port must provide; a
-  small ABC for the role would.
-- **Untested path.** No test adds a Resistor to a project, so its step-visitor call never
-  runs in the tests.
+None open.

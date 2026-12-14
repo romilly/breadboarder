@@ -10,7 +10,7 @@ connect to the Pico's pins by name.
 import re
 from typing import List, Union
 
-from breadboarder.core.port import Port
+from breadboarder.core.port import ConnectionPoint, Port
 from breadboarder.core.project import Component
 from breadboarder.core.units import PITCH
 from svg.core import Circle, Rectangle, Text
@@ -34,7 +34,7 @@ DEFAULT_GND = 38
 SOCKET_NAME = re.compile(r'([a-e])(\d+)')
 
 
-class PicoPin:
+class PicoPin(ConnectionPoint):
     """A Pico pin, where it sits in a breadboard socket: wires connect to it like a socket."""
 
     def __init__(self, pico: 'Pico', number: int, socket: Port) -> None:
@@ -43,7 +43,6 @@ class PicoPin:
         self.socket = socket
         self.host = socket.host
         self.portname = socket.portname
-        self.port_type = socket.port_type
         self.label = PIN_NAMES[number - 1]
 
     def location(self) -> Point:
@@ -57,9 +56,6 @@ class PicoPin:
 
     def wire_end(self) -> str:
         return self.socket.wire_end()
-
-    def takes_croc_clip(self) -> bool:
-        return self.socket.takes_croc_clip()
 
 
 class Pico(Component):

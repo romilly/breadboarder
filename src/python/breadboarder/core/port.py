@@ -1,10 +1,35 @@
+from abc import ABC, abstractmethod
 from xml.etree.ElementTree import Element
 
 from breadboarder.core.units import PITCH
 from svg.core import GroupedDrawable, Rectangle
 
 
-class Port():
+class ConnectionPoint(ABC):
+    """Somewhere a component's leg or a wire can connect. Each has a host and a
+    portname, the name the DSL code uses for it."""
+
+    @abstractmethod
+    def location(self):
+        """Where it is on the page."""
+
+    @abstractmethod
+    def describe_location(self):
+        """Where it is, for an instruction."""
+
+    @abstractmethod
+    def description(self):
+        """What it is, such as 'socket a1'."""
+
+    @abstractmethod
+    def wire_end(self):
+        """The end a wire needs to connect here: M (male), F (female) or Clip."""
+
+    def takes_croc_clip(self):
+        return self.wire_end() == 'Clip'
+
+
+class Port(ConnectionPoint):
     # the socket or pin belonging to a host that a component can be connected to
     WIRE_ENDS = {'socket': 'M', 'pin': 'F', 'pad': 'Clip'}  # the wire end each type takes
     def __init__(self, host, relative_location, portname, port_type='socket', label=None):
@@ -24,11 +49,7 @@ class Port():
         return '%s %s' % (self.port_type, self.label)
 
     def wire_end(self):
-        """The end a wire needs to connect here: M (male), F (female) or Clip."""
         return self.WIRE_ENDS[self.port_type]
-
-    def takes_croc_clip(self):
-        return self.wire_end() == 'Clip'
 
 
 class SocketGroup(GroupedDrawable):
