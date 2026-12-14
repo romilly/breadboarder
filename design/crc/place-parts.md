@@ -30,7 +30,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | A host is created | [Host](#candidate-host) | delegated | Each host lays out its own body; socket groups make and register the ports. |
 | A two-pin component is created | [TwoPinComponent](#candidate-twopincomponent) | delegated | Each subclass makes its body with its own markings; TwoPinComponent draws the legs and places the body. |
 | A wire describes itself | [Wire](#candidate-wire) | delegated | Each port says what wire end it takes. |
-| A part is dragged in the editor | [web_glue](#candidate-web_glue) | delegated | The editor asks hosts for their ports, whether a port exists, and which is nearest a point. It still edits a host's transformations directly (see hot spots). |
+| A part is dragged in the editor | [web_glue](#candidate-web_glue) | delegated | The editor asks hosts for their ports, whether a port exists, which is nearest a point, and how much to change their last `move_to`. |
 
 ## Candidate: Host
 
@@ -171,14 +171,11 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | List every host's ports and where they are | knowing | [Host](#candidate-host), [Port](#candidate-port) |
 | Snap a dragged leg to the port the host says is nearest | doing | [Host](#candidate-host) |
 | Check that a port name is one the host has | knowing | [Host](#candidate-host) |
-| Work out how to change a host's last `move_to`, by editing its transformations | doing | [Host](#candidate-host) |
+| Ask a host how much to change its last `move_to` to move it by the drag | doing | [Host](#candidate-host) |
 | Rewrite the code for a dragged or added part | doing | — |
 
 ## Hot spots and open questions
 
-- **Editing transformations.** web_glue changes `host.transformations`, which belong to
-  the svg package's `Drawable`, to work out how to change a host's last `move_to`. A
-  fix belongs in svg, not here.
 - **PicoPin plays Port by duck typing.** Nothing says what a port must provide; a
   small ABC for the role would.
 - **Untested path.** No test adds a Resistor to a project, so its step-visitor call never

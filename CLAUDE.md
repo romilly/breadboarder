@@ -10,7 +10,7 @@ Breadboarder is a Python DSL for describing breadboard-based electronics project
 
 ## The svg Dependency
 
-This project depends on the `svg` package from https://github.com/romilly/svg (distribution name `romilly-svg`; not on PyPI). Install it into the venv:
+This project depends on the `svg` package from https://github.com/romilly/svg (distribution name `romilly-svg`; not on PyPI), version 0.2.0 or later. Install it into the venv:
 
 ```bash
 pip install git+https://github.com/romilly/svg      # or, to edit svg alongside:
