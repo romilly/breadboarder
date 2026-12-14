@@ -55,6 +55,12 @@ class PicoPin:
     def description(self) -> str:
         return self.socket.description()
 
+    def wire_end(self) -> str:
+        return self.socket.wire_end()
+
+    def takes_croc_clip(self) -> bool:
+        return self.socket.takes_croc_clip()
+
 
 class Pico(Component):
     model = 'Pico'

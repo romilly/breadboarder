@@ -75,9 +75,9 @@ def render(code):
     for name, value in ns.items():
         if isinstance(value, Host) and id(value) not in seen:
             seen.add(id(value))
-            for port_name, port in value._ports.items():
+            for port in value.ports():
                 loc = port.location()
-                ports.append([name, port_name, loc.x, loc.y])
+                ports.append([name, port.portname, loc.x, loc.y])
     parts = [{'name': type(p).__name__,
               'kind': 'host' if isinstance(p, Host) else 'component'}
              for p in _parts(ns)]
@@ -151,13 +151,8 @@ def _move_host(text, dx, dy):
 
 
 def _nearest_port(host, x, y, limit):
-    best, best_d = None, limit
-    for name, port in host._ports.items():
-        loc = port.location()
-        d = ((loc.x - x) ** 2 + (loc.y - y) ** 2) ** 0.5
-        if d < best_d:
-            best, best_d = name, d
-    return best
+    port = host.nearest_port(Point(x, y), limit)
+    return port.portname if port else None
 
 
 def _move_component(text, ns, dx, dy):
@@ -167,7 +162,7 @@ def _move_component(text, ns, dx, dy):
     hosts = []
     for ref in refs:
         host = ns.get(ref.group(1))
-        if not isinstance(host, Host) or ref.group(3) not in host._ports:
+        if not isinstance(host, Host) or not host.has_port(ref.group(3)):
             raise ValueError('Cannot understand %s' % ref.group(0))
         hosts.append(host)
     # snap: move the first end to the socket nearest its dragged position
@@ -301,7 +296,7 @@ def add_part(code, kind, refs, colour='red'):
 def _port_from_ref(ns, ref):
     m = PORT_REF.fullmatch(ref)
     host = ns.get(m.group(1)) if m else None
-    if not isinstance(host, Host) or m.group(3) not in host._ports:
+    if not isinstance(host, Host) or not host.has_port(m.group(3)):
         raise ValueError('Cannot understand %s' % ref)
     return host, host[m.group(3)]
 
