@@ -6,6 +6,7 @@ from svg.core import GroupedDrawable, Rectangle
 
 class Port():
     # the socket or pin belonging to a host that a component can be connected to
+    WIRE_ENDS = {'socket': 'M', 'pin': 'F', 'pad': 'Clip'}  # the wire end each type takes
     def __init__(self, host, relative_location, portname, port_type='socket', label=None):
         self.host = host
         self.portname = portname
@@ -21,6 +22,13 @@ class Port():
 
     def description(self):
         return '%s %s' % (self.port_type, self.label)
+
+    def wire_end(self):
+        """The end a wire needs to connect here: M (male), F (female) or Clip."""
+        return self.WIRE_ENDS[self.port_type]
+
+    def takes_croc_clip(self):
+        return self.wire_end() == 'Clip'
 
 
 class SocketGroup(GroupedDrawable):

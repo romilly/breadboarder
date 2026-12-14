@@ -55,7 +55,7 @@ class Wire(Component):
         self.add(Line(start.location(), end.location(), color, 3, 'round'))
 
     def is_croc_clip_lead(self):
-        return any(port.port_type == 'pad' for port in self.connected_ports)
+        return any(port.takes_croc_clip() for port in self.connected_ports)
 
     # The bill of materials numbers each part type separately, so each type needs its own prefix
     def id_prefix(self):
@@ -68,11 +68,7 @@ class Wire(Component):
         return '%s %s (%s)' % (title_case(self.color), self.part_type(), self.genders())
 
     def genders(self):
-        return '%s-%s' % tuple([self.gender(port) for port in self.connected_ports])
-
-    def gender(self, port):
-        # the type of the port determines the gender of that wnd of the wire
-        return {'pin': 'F', 'socket': 'M', 'pad': 'Clip'}[port.port_type]
+        return '%s-%s' % tuple([port.wire_end() for port in self.connected_ports])
 
 
 # TODO: this is a mess; maybe some methods/properties belong in Body.

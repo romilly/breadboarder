@@ -23,3 +23,15 @@ class HostPortsTest(TestCase):
     def test_finds_no_port_when_none_is_within_the_limit(self):
         far = self.breadboard['a1'].location() + Point(-10 * PITCH, -10 * PITCH)
         assert_that(self.breadboard.nearest_port(far, PITCH), is_(none()))
+
+
+class WireEndTest(TestCase):
+    def test_each_port_says_what_end_a_wire_needs_to_connect_to_it(self):
+        from breadboarder.core.cp2102 import CP2102
+        from breadboarder.core.explorer import Explorer
+        from breadboarder.core.pico import Pico
+        breadboard = Breadboard()
+        ports = [breadboard['a1'], CP2102()['DTR'], Explorer()['PAD_3V3'],
+                 Pico(breadboard['c5'])['GP15']]
+        assert_that([(p.wire_end(), p.takes_croc_clip()) for p in ports], equal_to(
+            [('M', False), ('F', False), ('Clip', True), ('M', False)]))
