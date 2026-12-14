@@ -77,7 +77,6 @@ Semantic versioning; the version is `__version__` in `src/python/breadboarder/__
 ### Helpers
 
 - **color_codes.py**: Resistor color band encoding/decoding.
-- **anns/layer.py**: Neural network diagram support (separate feature).
 
 ## Key Patterns
 
