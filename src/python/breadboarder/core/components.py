@@ -71,21 +71,20 @@ class Wire(Component):
         return '%s-%s' % tuple([port.wire_end() for port in self.connected_ports])
 
 
-# TODO: this is a mess; maybe some methods/properties belong in Body.
 class TwoPinComponent(Component, ABC):
+    """Two legs from its ports to a body, which each subclass makes with its own markings."""
+
     def description(self):
         return '(%s)' % (self.text())
 
 
-# TODO: remove svg_id
-    def __init__(self, svg_id, body, ports):
+    def __init__(self, body, ports):
         Component.__init__(self, ports)
         self.leg_gap = PITCH
         length, start, vector = self.dimensions(ports)
         # Offset is where the midpoint of the body should be
         offset = Point(length - body.width, -body.height).scale(0.5)
         self.add_wires(length, body.connection_point() + offset)
-        self.add_bands(body)
         body.add_text(self.text())
         if vector.theta() != 0:
             self.rotate(vector.theta(), start)
@@ -103,11 +102,6 @@ class TwoPinComponent(Component, ABC):
     def add_wires(self, length, center):
         self.add(Line(Point(0, 0), center, color='grey', stroke_width=2, linecap='round'))
         self.add(Line(Point(length, 0), center, color='grey', stroke_width=2, linecap='round'))
-
-    # TODO: remove this smell
-    def add_bands(self, body):
-        # default is to do nothing
-        pass
 
     def text(self):
         return ''
@@ -178,10 +172,9 @@ class Diode(TwoPinComponent):
 
     def __init__(self, name, *ports):
         self.name = name
-        TwoPinComponent.__init__(self, 'diode', RectangularBody('black'), ports)
-
-    def add_bands(self,body):
+        body = RectangularBody('black')
         body.add_band('gray')
+        TwoPinComponent.__init__(self, body, ports)
 
     def text(self):
         return self.name
@@ -192,7 +185,9 @@ class Resistor(TwoPinComponent):
         self.resistance = resistance
         self.coder = ColorCode()
         self.tolerance = tolerance
-        TwoPinComponent.__init__(self, 'Resistor', RectangularBody('beige'), ports)
+        body = RectangularBody('beige')
+        body.add_bands(self.find_bands())
+        TwoPinComponent.__init__(self, body, ports)
 
     def id_prefix(self):
         return 'R'
@@ -202,10 +197,6 @@ class Resistor(TwoPinComponent):
 
     def text(self):
         return ' '.join([self.resistance, self.tolerance])
-
-    def add_bands(self,body):
-        bands = self.find_bands()
-        body.add_bands(bands)
 
     def find_bands(self):
         band_colors = self.coder.bands_for(self.coder.parse(self.resistance))
@@ -225,7 +216,7 @@ class Crystal(TwoPinComponent):
 
     def __init__(self, frequency, *ports):
         self.frequency = frequency
-        TwoPinComponent.__init__(self, 'Crystal', RectangularBody('lightgray', rounded=True), ports)
+        TwoPinComponent.__init__(self, RectangularBody('lightgray', rounded=True), ports)
 
     def text(self):
         return self.frequency
@@ -256,7 +247,7 @@ class LedBody(Body):
 class LED(TwoPinComponent):
     def __init__(self, color, *ports):
         self.color = color
-        TwoPinComponent.__init__(self, 'LED', LedBody(color=color), ports)
+        TwoPinComponent.__init__(self, LedBody(color=color), ports)
 
     def id_prefix(self):
         return 'LED'
@@ -290,7 +281,7 @@ class CapacitorBody(Body):
 class DiskCapacitor(TwoPinComponent):
     def __init__(self, capacitance, *ports):
         self.capacitance = capacitance
-        TwoPinComponent.__init__(self, 'Capacitor', CapacitorBody(color='goldenrod'), ports)
+        TwoPinComponent.__init__(self, CapacitorBody(color='goldenrod'), ports)
 
     def id_prefix(self):
         return 'C'
