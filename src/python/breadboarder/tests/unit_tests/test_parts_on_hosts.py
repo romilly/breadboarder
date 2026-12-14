@@ -10,6 +10,7 @@ from breadboarder.core.components import Crystal, Diode, DiskCapacitor, LED, Res
 from breadboarder.core.cp2102 import CP2102
 from breadboarder.core.explorer import Explorer
 from breadboarder.core.pico import Pico
+from breadboarder.core.project import Project
 
 GOLDEN = Path(__file__).parents[1] / 'data' / 'two_pin'
 
@@ -60,3 +61,13 @@ class TwoPinComponentTest(TestCase):
         for name, component in two_pin_components():
             with self.subTest(name):
                 assert_that(svg_of(component), equal_to((GOLDEN / (name + '.svg')).read_text()))
+
+
+class ResistorInAProjectTest(TestCase):
+    def test_a_resistor_added_to_a_project_is_numbered_listed_and_placed(self):
+        breadboard = Breadboard()
+        resistor = Resistor('220R', '5%', breadboard['a1'], breadboard['a5'])
+        project = Project().add(breadboard, resistor)
+        assert_that(project.bom()['Resistor'], equal_to([resistor]))
+        assert_that(resistor.instruction(), equal_to(
+            'Connect a Resistor R1: 220R 5% (Red Red Brown Gold) from BB1 socket a1 to BB1 socket a5'))
