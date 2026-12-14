@@ -50,7 +50,6 @@ class Part(Drawable, Step):
         return self.description()
 
 
-SHOULD_HAVE_IMPLEMENTED = '%s - My subclass shold have implemented this method'
 
 
 class Component(GroupedDrawable, Part):
@@ -59,17 +58,6 @@ class Component(GroupedDrawable, Part):
         Part.__init__(self)
         self.connected_ports = connected_ports
 
-    def id_prefix(self):
-        raise NotImplementedError(SHOULD_HAVE_IMPLEMENTED % self)
-
-    def description(self):
-        raise NotImplementedError(SHOULD_HAVE_IMPLEMENTED % self)
-
-    def instruction(self):
-        raise NotImplementedError(SHOULD_HAVE_IMPLEMENTED % self)
-
-    def part_type(self):
-        raise NotImplementedError(SHOULD_HAVE_IMPLEMENTED % self)
 
 
 class Project():
