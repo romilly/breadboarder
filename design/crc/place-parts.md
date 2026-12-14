@@ -2,8 +2,10 @@
 
 Cards: [Host](#candidate-host) · [Port](#candidate-port) · [PicoPin](#candidate-picopin) · [SocketGroup](#candidate-socketgroup) · [Wire](#candidate-wire) · [TwoPinComponent](#candidate-twopincomponent) · [Resistor](#candidate-resistor) · [Body](#candidate-body) · [web_glue](#candidate-web_glue)
 
-These cards describe the design as it is (December 2026). Changes worth considering are
-under "Hot spots and open questions".
+These cards describe the delegated design: hosts answer questions about their ports,
+ports say what wire end they take, and each body is made with its own markings. The
+earlier version, which recorded the design before these changes, is in this file's
+history.
 
 ## Design story
 
@@ -26,9 +28,9 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | Event | Received by | Control style | Rationale |
 | --- | --- | --- | --- |
 | A host is created | [Host](#candidate-host) | delegated | Each host lays out its own body; socket groups make and register the ports. |
-| A two-pin component is created | [TwoPinComponent](#candidate-twopincomponent) | centralised | It draws legs, body, text and (through a hook its subclasses override) bands, telling the body what to add. |
-| A wire describes itself | [Wire](#candidate-wire) | centralised | It asks each port its type and maps the answer to a wire end. |
-| A part is dragged in the editor | [web_glue](#candidate-web_glue) | centralised | The editor reads each host's private port table, searches it for the nearest port, and edits the host's transformations. |
+| A two-pin component is created | [TwoPinComponent](#candidate-twopincomponent) | delegated | Each subclass makes its body with its own markings; TwoPinComponent draws the legs and places the body. |
+| A wire describes itself | [Wire](#candidate-wire) | delegated | Each port says what wire end it takes. |
+| A part is dragged in the editor | [web_glue](#candidate-web_glue) | delegated | The editor asks hosts for their ports, whether a port exists, and which is nearest a point. It still edits a host's transformations directly (see hot spots). |
 
 ## Candidate: Host
 
@@ -42,7 +44,8 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
 | Lay out its body and ports, creating socket groups | doing | — |
-| Keep its ports by name | knowing | [Port](#candidate-port) |
+| Keep its ports by name, and say whether it has one | knowing | [Port](#candidate-port) |
+| Find its port nearest a point, within a limit | knowing | [Port](#candidate-port) |
 | Describe where one of its ports is | knowing | [Port](#candidate-port) |
 | Tell a step visitor it is a part | doing | StepVisitor |
 
@@ -60,6 +63,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | Know its host, name, type (socket, pin or pad) and label | knowing | — |
 | Give its location on the page | knowing | [Host](#candidate-host) |
 | Describe where it is | knowing | [Host](#candidate-host) |
+| Say what end a wire needs to connect to it, and whether that is a croc clip | knowing | — |
 
 ## Candidate: PicoPin
 
@@ -74,6 +78,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | --- | --- | --- |
 | Give the location of its socket | knowing | [Port](#candidate-port) |
 | Describe where it is, with the Pico's pin label | knowing | [Port](#candidate-port), Pico |
+| Say what wire end it takes, as its socket does | knowing | [Port](#candidate-port) |
 
 ## Candidate: SocketGroup
 
@@ -100,15 +105,15 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
 | Draw a line between its two ports | doing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
-| Decide whether it is a croc-clip lead, from its ports' types | deciding | [Port](#candidate-port) |
-| Work out the gender of each end, from its ports' types | deciding | [Port](#candidate-port) |
+| Be a croc-clip lead if either port takes a croc clip | knowing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
+| Describe its ends by what each port takes | knowing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
 | Say where to connect it | knowing | [Port](#candidate-port), [PicoPin](#candidate-picopin) |
 | Tell a step visitor it is a part | doing | StepVisitor |
 
 ## Candidate: TwoPinComponent
 
 - Kind: object
-- Stereotypes: service provider, controller
+- Stereotypes: service provider
 - Purpose: A TwoPinComponent draws a component with two legs and a body between two
   ports, and says where to connect it.
 - Layer: domain
@@ -118,7 +123,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
 | Draw legs from each port to the body, rotated to match | doing | [Port](#candidate-port), [Body](#candidate-body) |
-| Have the body show its text and, through a hook, its bands | deciding | [Body](#candidate-body) |
+| Have the body show its text | doing | [Body](#candidate-body) |
 | Say where to connect it | knowing | [Port](#candidate-port) |
 | Tell a step visitor it is a part | doing | StepVisitor |
 
@@ -134,7 +139,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
 | Work out its colour bands | doing | ColorCode |
-| Have the body draw them | doing | [Body](#candidate-body) |
+| Make its body with those bands | doing | [Body](#candidate-body) |
 | Be drawn and described as a two-pin component | doing | [Port](#candidate-port), [Body](#candidate-body), StepVisitor |
 
 ## Candidate: Body
@@ -150,7 +155,7 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 | --- | --- | --- |
 | Give its centre and connection point | knowing | — |
 | Show text | doing | — |
-| Show colour bands (RectangularBody only) | doing | — |
+| Show the colour bands it is given (RectangularBody only) | doing | — |
 
 ## Candidate: web_glue
 
@@ -163,27 +168,18 @@ Themes: ports and where they are; how a part draws itself; wire ends; editing by
 
 | Responsibility | Kind | Collaborators |
 | --- | --- | --- |
-| List every host's ports and where they are, from the private `_ports` table | knowing | [Host](#candidate-host), [Port](#candidate-port) |
-| Find the port nearest a point, by searching a host's `_ports` | deciding | [Host](#candidate-host), [Port](#candidate-port) |
-| Check a port name, by looking in `_ports` | knowing | [Host](#candidate-host) |
+| List every host's ports and where they are | knowing | [Host](#candidate-host), [Port](#candidate-port) |
+| Snap a dragged leg to the port the host says is nearest | doing | [Host](#candidate-host) |
+| Check that a port name is one the host has | knowing | [Host](#candidate-host) |
 | Work out how to change a host's last `move_to`, by editing its transformations | doing | [Host](#candidate-host) |
 | Rewrite the code for a dragged or added part | doing | — |
 
 ## Hot spots and open questions
 
-- **The editor does the host's work.** web_glue reads `Host._ports` in four places
-  (though Host already offers `ports()`, `port_names()` and `[]`) and searches it for the
-  nearest port. Host could answer `has_port(name)` and `nearest_port(point, limit)`
-  itself.
-- **Wires ask ports their type.** Wire maps each port's type string to a wire end and
-  checks for `'pad'`. A port could say what wire end it takes. PicoPin copies its
-  socket's type, so it would need to answer too.
-- **TwoPinComponent's band hook.** The constructor calls `add_bands(body)`, which
-  Diode and Resistor override and the rest inherit as a do-nothing hook (marked "TODO:
-  remove this smell"), and its `svg_id` parameter is unused ("TODO: remove svg_id").
-  Bands are part of a body's appearance: a body could be made with its bands.
 - **Editing transformations.** web_glue changes `host.transformations`, which belong to
-  the svg package's `Drawable`. A fix belongs in svg, not here.
-- **PicoPin plays Port by duck typing.** Nothing says what a port must provide.
+  the svg package's `Drawable`, to work out how to change a host's last `move_to`. A
+  fix belongs in svg, not here.
+- **PicoPin plays Port by duck typing.** Nothing says what a port must provide; a
+  small ABC for the role would.
 - **Untested path.** No test adds a Resistor to a project, so its step-visitor call never
   runs in the tests.
